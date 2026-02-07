@@ -1,4 +1,4 @@
-## Tour de SKF
+# Tour de SKF
 
 Welcome to SKF 2.0! In this version of the library, the workflow has seen a massive overhaul, along with the concepts that you need to know in order to use the library effectively in your projects. This document is a deep dive into the library's features and how things fit in the grand scheme.
 
@@ -10,7 +10,7 @@ The Starter Kit Framework (SKF) provides federate implementation (classes) that 
 * `SEEAbstractFederate`: This federate inherits the functionality provided by `SKBaseFederate` and has SpaceFOM-specific methods for time management, executive mode transitions, and synchronization points.
 * `SEELateJoinerFederate`: Further building on top of `SEEAbstractFederate`, this federate is a complete implementation of a late joiner [1] in the SpaceFOM standard. It includes automatic initialization and executive mode transition procedures.
 
-The `SEELateJoinerFederate` is the quickest way to get started with building your federate. Since every SEE federate is almost certainly guaranteed to be a late joiner, you will benefit from not having to re-implement executive operations. More experienced users may wish to build custom federates, in which case, using the `SEEAbstractFederate` makes sense. It also serves as a pathway for migrating legacy 1.5 federates to 2.0 (see the [porting guide](https://github.com/SMASH-Lab/SEE-HLA-Starter-Kit/wiki/Porting-Guide) for more information). Finally, if you intend to build a SpaceFOM application from scratch with minimum scaffolding, `SKBaseFederate` will be your best bet.
+The `SEELateJoinerFederate` is the quickest and recommended way to get started with building your federate. Since every SEE federate is almost certainly guaranteed to be a late joiner, you will benefit from not having to re-implement executive operations. More experienced users may wish to build custom federates, in which case, using the `SEEAbstractFederate` makes sense. It also serves as a pathway for migrating legacy 1.5 federates to 2.0 (see the [porting guide](https://github.com/SMASH-Lab/SEE-HLA-Starter-Kit/wiki/Porting-Guide) for more information). Finally, if you intend to build a SpaceFOM application from scratch with minimum scaffolding, `SKBaseFederate` will be your best bet.
 
 A federate ambassador is required by these federate implementations to work. It handles RTI callbacks [2] and exists separately in order to allow independent changes to how callbacks are dealt. Much like federates, there are two federate ambassadors in the framework:
 
@@ -42,7 +42,7 @@ An object class represents something that has *attributes* and persists in the f
 
 An interaction class, on the otherhand, represents something ephemeral and defines its values as *parameters*. Interactions essentially function as short-hand messages or events that can be transmitted among federates participating in the federation execution. Every interaction class has `HLAinteractionRoot` as its common ancestor.
 
-One other important concept associated with HLA FOMs is *data types*. HLA standardizes the data types that can be used in the federation execution. By default, some basic types are already included with the standard such as `HLAinteger32BE`, `HLAunicodeString` etc. It is possible to build more complex data types from these elementary types, which is exactly what the SpaceFOM and others do. Each object attribute and interaction parameter has to map to a supported data type in the FOM.
+One other important concept associated with HLA FOMs is *data types*. HLA standardizes the data types that can be used in the federation execution. By default, some basic types are already included with the standard such as `HLAinteger32BE`, `HLAfloat64LE`, `HLAunicodeString` etc. It is possible to build more complex data types from these elementary types, which is exactly what the SpaceFOM and others do. Each object attribute and interaction parameter has to map to a supported data type in the FOM.
 
 N.B. The RTI cannot interpret Java data types as-is. They have to be represented as **byte arrays** of a supported HLA data type, thus demanding conversion. For example, A `String` in Java could equate to `HLAunicodeString`. Your data needs to be transformed in two situations: 1) You send the data to the RTI, and the `String` is converted to `HLAunicodeString` (called **encoding**). 2) You receive data from the RTI and the `HLAunicodeString` is converted to a Java `String` (called **decoding**)
 
@@ -87,7 +87,7 @@ public class HLAunicodeStringCoder implements Coder<String> {
 }
 ```
 
-The framework employs coders to automatically translate values back and forth for object instance attributes and interaction parameters. Coders for most of the elementary HLA data types are already included in `org.see.skf.utils.encoding.*` package, so you don't have to write them yourself.
+The framework employs coders to automatically translate values back and forth for object instance attributes and interaction parameters. Coders for most of the elementary HLA data types are already included in [`org.see.skf.util.encoding.*`](https://smash-lab.github.io/SEE-HLA-Starter-Kit/docs/org/see/skf/util/encoding/package-summary.html) package, so you don't have to write them yourself.
 
 ### Objects
 
@@ -179,13 +179,15 @@ public class PhysicalEntity {
 }
 ```
 
-Defining interaction classes with the SKF works in a similar vein as object classes. The major difference here being that the `@InteractionClass` annotation is used to denote that the Java class represents an interaction class in the FOM, and the use of `@Parameter` annotation instead of `@Attribute`. Parameters only accept the `name` and `coder` fields. The concept of a `scope` is specific to object classes.
+Defining interaction classes with the SKF works in a similar vein as object classes. The major difference here being that the `@InteractionClass` annotation is used to denote that the Java class represents an interaction class in the FOM, and the use of `@Parameter` annotation instead of `@Attribute`. 
+
+Parameters only accept the `name` and `coder` fields. The `scope` field is limited to object class attributes because interactions and their parameters are published/subscribed in whole. Parameters cannot be selectively published/subscribed.
 
 ### Conformance
 
 Java classes that represent object and interaction classes **must** conform to the following rules (that borrow elements of the popular [JavaBeans](https://en.wikipedia.org/wiki/JavaBeans) standard):
 
-1. A constructor that accepts zero arguments. Additionally, all attributes must be initialized to some default value in the constructor to prevent undefined behavior.
+1. A constructor that accepts zero arguments. Additionally, all attributes must be initialized to some default value in the constructor to avoid undefined behavior.
 
 ```java
 // Zero-arg constructor.
@@ -214,10 +216,11 @@ public Vector3D getAcceleration() { return acceleration; }
 
 ## Events
 
+TBA
 
+## Conclusion
 
-## Taking Things Further
-
+That's it! We've covered most of the important concepts you need to know in order to use the SKF. Have a look at the other pages on this wiki to learn more about using the SKF for your projects. Also consult the example code in [this](https://github.com/SMASH-Lab/SEE-Tutorial/tree/main) repository to see how these concepts are applied.
 
 ## Notes
 
