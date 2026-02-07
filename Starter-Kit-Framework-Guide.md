@@ -36,63 +36,181 @@ The configuration file **must be** on the project classpath in order for the fed
 
 ## Data Models
 
-The HLA standard uses a robust model known as the Federation Object Model (FOM) for data exchange. The object model specifies two principal concepts: objects and interactions. 
+The HLA standard uses a robust hierarchical system known as the Federation Object Model (FOM) for data exchange. The object model specifies two principal concepts: objects and interactions.
 
-An object class represents something that has *attributes* and persists in the federation execution. Instances of objects can be created, and will exist as standalone entities that possess values for these attributes. Object instances may be updated and deleted as well.
+An object class represents something that has *attributes* and persists in the federation execution. Instances of object classes can be created, and will possess values for these attributes. Object instances may be updated and deleted as well. Every object class has `HLAobjectRoot` as its common ancestor.
 
-An interaction class, on the otherhand, represents something ephemeral and defines its values as *parameters*. Interactions essentially function as short-hand messages that can be transmitted among federates participating in the federation execution.
+An interaction class, on the otherhand, represents something ephemeral and defines its values as *parameters*. Interactions essentially function as short-hand messages or events that can be transmitted among federates participating in the federation execution. Every interaction class has `HLAinteractionRoot` as its common ancestor.
 
 One other important concept associated with HLA FOMs is *data types*. HLA standardizes the data types that can be used in the federation execution. By default, some basic types are already included with the standard such as `HLAinteger32BE`, `HLAunicodeString` etc. It is possible to build more complex data types from these elementary types, which is exactly what the SpaceFOM and others do. Each object attribute and interaction parameter has to map to a supported data type in the FOM.
 
-N.B. The RTI cannot interpret Java data types as-is. They have to be represented as **byte arrays** of a supported HLA data type, thus demanding conversion. For example, A `double` in Java (64-bit floating point number) could be equated to `HLAfloat64LE` or `HLAfloat64BE` in HLA. Your data needs to be transformed in two situations: 1) You send the data to the RTI, and the `double` is converted to `HLAfloat64BE` (called **encoding**). 2) You receive data from the RTI and the `HLAfloat64BE` is converted to a Java `double` (called **decoding**)
+N.B. The RTI cannot interpret Java data types as-is. They have to be represented as **byte arrays** of a supported HLA data type, thus demanding conversion. For example, A `String` in Java could equate to `HLAunicodeString`. Your data needs to be transformed in two situations: 1) You send the data to the RTI, and the `String` is converted to `HLAunicodeString` (called **encoding**). 2) You receive data from the RTI and the `HLAunicodeString` is converted to a Java `String` (called **decoding**)
 
 ### Coders
 
-To resolve the encoding/decoding conundrum, the SKF provides *coders*. These are an intermediary for transforming HLA data types to their native Java equivalents and vice versa.
+To resolve the encoding/decoding conundrum, the SKF provides *coders*. These function as an intermediary for transforming HLA data types to their native Java equivalents and vice versa.
 
 ```java
 interface Coder<T> {
     byte[] encode(T element);
     T decode(byte[] buffer);
+    // ...
 }
 ```
 
-Here, `T` represents the native Java type. Taking the previous example of using `double` and `HLAfloat64BE` from earlier, the `encode()` method will accept a `double` value and return it as a byte array which can then be sent to the RTI. Similarly, the `decode()` method will take in a byte array and convert it to a `double`.
+Here, `T` represents the native Java type. Taking our earlier example, the `encode()` method will accept a `String` value and return it as a byte array which can then be sent to the RTI. Similarly, the `decode()` method will take in a byte array and convert it to a `String`.
 
-Following is an example how how the framework internally translates `HLAfloat64BE`. An `EncoderFactory` object (part of the HLA Java API) is required to generate any new HLA data type, similar to how you would do `Object o = new Object()` to create a new Java object. The `coder` variable is where the byte array equivalent of the `double` is written to and read from.
+Following is an example how how the framework internally translates `HLAunicodeString`. An `EncoderFactory` object (part of the HLA Java API) is required to generate any new HLA data type, similar to how you would do `Object o = new Object()` to create a new Java object. The `coder` variable is where the byte array equivalent of the `String` is written to and read from.
 
 ```java
-public class HLAfloat64BECoder implements Coder<Double> {
-    private final HLAfloat64BE coder;
+public class HLAunicodeStringCoder implements Coder<String> {
+    private final HLAunicodeString coder;
 
-    public HLAfloat64BECoder() {
+    public HLAunicodeStringCoder(){
         EncoderFactory encoderFactory = HLAUtilityFactory.INSTANCE.getEncoderFactory();
-        this.coder = encoderFactory.createHLAfloat64BE();
+        this.coder = encoderFactory.createHLAunicodeString();
     }
 
     @Override
-    public Double decode(byte[] buffer) throws DecoderException {
+    public String decode(byte[] buffer) throws DecoderException {
         coder.decode(buffer);
         return coder.getValue();
     }
 
     @Override
-    public byte[] encode(Double element) {
+    public byte[] encode(String element) {
         coder.setValue(element);
         return coder.toByteArray();
     }
+    
+    // ...
 }
 ```
 
-The framework employs coders to automatically translate values back and forth for object instance attributes and interaction parameters.
+The framework employs coders to automatically translate values back and forth for object instance attributes and interaction parameters. Coders for most of the elementary HLA data types are already included in `org.see.skf.utils.encoding.*` package, so you don't have to write them yourself.
 
 ### Objects
 
+The SpaceFOM comes with a few object classes you can use to represent your simulated entities. The entire object hierarchy looks like this:
 
+```
+.
+└── HLAobjectRoot/
+    ├── PhysicalEntity/
+    │   └── DynamicalEntity
+    ├── PhysicalInterface
+    └── ReferenceFrame
+```
+
+Let's take `PhysicalEntity` as an example. The FOM defines it as "the highest-level object class in the SpaceFOM hierarchy. This object class provides attributes that describe an entity's location in time and space". `PhysicalEntity` has a number of attributes - we'll specifically look at `state` and `acceleration`:
+
+* **State**: A four-dimensional representation of the entity's translational and rotational state with respect to its reference frame.
+* **Acceleration**: A 3-vector that specifies the acceleration of the entire body frame origin with respect to the parent reference frame.
+
+We can use a Java class to represent this object class with the SKF as follows:
+
+```java
+@ObjectClass(name = "HLAobjectRoot.PhysicalEntity")
+public class PhysicalEntity {
+    @Attribute(name = "state", coder = SpaceTimeCoordinateStateCoder.class, scope = ScopeLevel.PUBLISH)
+    private SpaceTimeCoordinateState state;
+    
+    @Attribute(name = "acceleration", coder = Vector3DCoder.class, scope = ScopeLevel.SUBSCRIBE)
+    private Vector3D acceleration;
+    
+    // ...More attributes.
+    
+    public PhysicalEntity() {
+        state = new SpaceTimeCoordinateState();
+        // ...More initialization statements.
+    }
+    
+    public SpaceTimeCoordinateState getState() { return state; }
+    public void setState(SpaceTimeCoordinateState state) { this.state = state; }
+    
+    public void setAcceleration(Vector3D acceleration) { this.acceleration = acceleration; }
+    public Vector3D getAcceleration() { return acceleration; }
+    
+    // ...More getters and setters.
+}
+```
+
+There's a lot of information to unpack here, so let's take things step by step.
+
+#### @ObjectClass
+
+In order for the framework to know that a particular Java class represents an HLA object class, the `@ObjectClass` annotation must be attached to it, along with the name of the HLA object class that it corresponds to in the FOM - here, that would be `PhysicalEntity`.
+
+The lineage of the object class has to be supplied in the name field of the `@ObjectClass` annotation. The hierarchy level is denoted by the `.` (period) operator. `PhysicalEntity` inherits from `HLAobjectRoot`, hence `HLAobjectRoot.PhysicalEntity` is passed as the name. If we were using a `DynamicalEntity`, then the name would have been `HLAobjectRoot.PhysicalEntity.DynamicalEntity`.
+
+#### @Attribute
+
+Class fields that correspond to an object class' attributes are marked by the `@Attribute` annotation. This annotation supports the following three fields:
+
+* `name` (Mandatory): The name of the object class attribute this field corresponds to in the FOM. The "state" and "acceleration" attributes both belong to the PhysicalEntity object class.
+* `coder` (Mandatory): As mentioned earlier, object class attributes use data types supported by the FOM. An appropriate coder class for the type used by this attribute has to be passed to the coder field.
+* `scope` (Optional): Attributes can be published, subscribed, or both. This can be explicitly declared with the use of `ScopeLevel`. In the above example, `name` will only be published and acceleration will only be subscribed. If the scope field is absent, the framework will assume you want to publish AND subscribe the attribute. For debugging purposes, you can prevent the attribute from being declared to the RTI by using `ScopeLevel.NONE`.
 
 ### Interactions
 
+```java
+@InteractionClass(name = "HLAinteractionRoot.SpaceshipDockingRequest")
+public class PhysicalEntity {
+    @Parameter(name = "SourceObject", coder = HLAunicodeStringCoder.class, scope = ScopeLevel.PUBLISH)
+    private String sourceObject;
+    
+    @Parameter(name = "TargetObject", coder = HLAunicodeStringCoder.class, scope = ScopeLevel.PUBLISH)
+    private String targetObject;
+    
+    // ...More parameters.
+    
+    public PhysicalEntity() {
+        state = new SpaceTimeCoordinateState();
+        // ...More initialization statements.
+    }
+    
+    public String getSourceObject() { return sourceObject; }
+    public void setSourceObject(String sourceObject) { this.sourceObject = sourceObject; }
+    
+    public void setTargetObject(String targetObject) { this.targetObject = targetObject; }
+    public Vector3D getTargetObject() { return targetObject; }
+    
+    // ...More getters and setters.
+}
+```
 
+Defining interaction classes with the SKF works in a similar vein as object classes. The major difference here being that the `@InteractionClass` annotation is used to denote that the Java class represents an interaction class in the FOM, and the use of `@Parameter` annotation instead of `@Attribute`. Parameters only accept the `name` and `coder` fields. The concept of a `scope` is specific to object classes.
+
+### Conformance
+
+Java classes that represent object and interaction classes **must** conform to the following rules (that borrow elements of the popular [JavaBeans](https://en.wikipedia.org/wiki/JavaBeans) standard):
+
+1. A constructor that accepts zero arguments. Additionally, all attributes must be initialized to some default value in the constructor to prevent undefined behavior.
+
+```java
+// Zero-arg constructor.
+public PhysicalEntity() {
+    // Initialization to arbitrary values.
+    state = new SpaceTimeCoordinate();
+    acceleration = Vector3D.of(0, 0, 0);
+    // ... 
+}
+```
+
+2. All fields are marked as private, thus preventing them from being read/written directly.
+
+```java
+@Attribute(name = "acceleration", coder = Vector3DCoder.class, scope = ScopeLevel.PUBLISH)
+private Vector3D acceleration;
+// ...
+```
+
+3. All fields **must** have a getter and setter to enable the framework to perform automatic read/write operations.
+
+```java
+public void setAcceleration(Vector3D acceleration) { this.acceleration = acceleration; }
+public Vector3D getAcceleration() { return acceleration; }
+```
 
 ## Events
 
