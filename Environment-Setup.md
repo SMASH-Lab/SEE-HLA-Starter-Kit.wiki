@@ -7,7 +7,7 @@ This article will cover how to create a local environment for developing and tes
 
 First, it's important to establish what makes up the SEE federation execution - it is essentially a SpaceFOM-compliant federation execution.
 
-![Example of a SpaceFOM federation execution](https://github.com/SMASH-Lab/SEE-HLA-Starter-Kit/blob/gh-pages/wiki/environment_setup/environment_setup_0.png)
+![Example of a SpaceFOM federation execution](https://github.com/SMASH-Lab/SEE-HLA-Starter-Kit/blob/wiki-resources/environment_setup/environment_setup_0.png)
 
 As pictured above, it broadly consists of the following:
 
@@ -84,7 +84,7 @@ Now that everything is in place, we're ready to spin up a SpaceFOM federation ex
 2. Run `start.sh` if you are on macOS/Linux or `start.bat` on Windows to start `SpaceMaster`.
 3. Type A and hit ENTER to start SpaceMaster in Automatic Mode.
 
-![Initializing the SpaceMaster federate](https://github.com/SMASH-Lab/SEE-HLA-Starter-Kit/blob/gh-pages/wiki/environment_setup/environment_setup_1.png)
+![Initializing the SpaceMaster federate](https://github.com/SMASH-Lab/SEE-HLA-Starter-Kit/blob/wiki-resources/environment_setup/environment_setup_1.png)
 
 4. Run the `SpaceReferenceFramePublisher` federate.
 
@@ -92,11 +92,11 @@ Now that everything is in place, we're ready to spin up a SpaceFOM federation ex
 
 If all goes well, the federation execution should have automatically initialized and started. You can verify that things are functional by clicking on the Time Table button under the federation name (in my case I called it `SEE 2027`) on the left panel of pRTI. If the HLA logical time is incrementing (look at the `Granted to` column), it means that the simulation time is advancing and we're all set.
 
-![The Time Table tab showing the advancement of logical time for the federation execution](https://github.com/SMASH-Lab/SEE-HLA-Starter-Kit/blob/gh-pages/wiki/environment_setup/environment_setup_3.png)
+![The Time Table tab showing the advancement of logical time for the federation execution](https://github.com/SMASH-Lab/SEE-HLA-Starter-Kit/blob/wiki-resources/environment_setup/environment_setup_3.png)
 
 Now, try running your federate and get it to join the federation execution. You can see the final result below.
 
-![The final SEE 2027 federation execution with SpaceMaster, SpaceReferenceFramePublisher, and our federate connected altogether](https://github.com/SMASH-Lab/SEE-HLA-Starter-Kit/blob/gh-pages/wiki/environment_setup/environment_setup_4.png)
+![The final SEE 2027 federation execution with SpaceMaster, SpaceReferenceFramePublisher, and our federate connected altogether](https://github.com/SMASH-Lab/SEE-HLA-Starter-Kit/blob/wiki-resources/environment_setup/environment_setup_4.png)
 
 With this, you have a working local environment for SEE set up on your machine. You have to re-do the steps described in this particular section every time you want to test your federates.
 
