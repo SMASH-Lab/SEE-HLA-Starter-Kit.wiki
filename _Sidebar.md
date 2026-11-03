@@ -1,7 +1,6 @@
 ## Guide
 
-* [Environment Setup](https://github.com/SMASH-Lab/SEE-HLA-Starter-Kit/wiki/Getting-Started-with-the-SEE-Baseplate)
-* [Framework Concepts](https://github.com/SMASH-Lab/SEE-HLA-Starter-Kit/wiki/Framework-Concepts)
+* [Environment Setup](https://github.com/SMASH-Lab/SEE-HLA-Starter-Kit/wiki/Environment-Setup)
 * [Configuring Federates](https://github.com/SMASH-Lab/SEE-HLA-Starter-Kit/wiki/Configuring-Federates)
 
 ## External Tools
